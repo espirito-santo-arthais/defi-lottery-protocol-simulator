@@ -1,0 +1,95 @@
+# 01 - Architecture Overview
+
+## 1. Purpose and Scope
+
+The DeFi Lottery Protocol Simulator is a deterministic local financial simulation engine built with **Java 21**, **Spring Boot**, and **PostgreSQL**. It models the core mechanics of a decentralized, non-custodial lottery protocol—including multi-tier prize pools, deterministic round state transitions, verifiable random function (VRF) result verification, and an immutable double-entry accounting ledger.
+
+To keep runs deterministic and independent of external networks, interactions with blockchain networks, randomness providers, and price feeds are abstracted behind strict domain interfaces (**Ports**) and fulfilled by controllable local simulations (**Mocks**). PostgreSQL is the runtime persistence layer; JPA/Hibernate manages relational state and ledger records.
+
+> **Disclaimer:** This software is an architectural reference and simulation engine. It operates exclusively with synthetic data and simulated token balances, with no connection to live blockchain networks or real financial assets.
+
+## 2. Architectural Style: Hexagonal (Ports & Adapters)
+
+The system enforces a strict **Hexagonal Architecture** to isolate core protocol invariants from infrastructure, persistence, and simulated external providers.
+
+![Hexagonal Architecture Diagram](./hexagonal-architecture.svg)
+
+[Open SVG in full size](./hexagonal-architecture.svg)
+
+### Layer Responsibilities
+
+1. **Domain Core (`systems.arthais.lottery.domain`)**
+   - Pure Java with zero framework annotations or external I/O dependencies.
+   - Enforces exact decimal arithmetic (`BigDecimal` with fixed scale and `RoundingMode.HALF_EVEN`) to eliminate floating-point drift.
+   - Manages the strict lifecycle of a lottery round via an explicit finite state machine.
+   - Subpackages:
+     - `model`: entities and aggregates (`Round`, `Ticket`, `PrizeTier`, `LedgerEntry`, `AuditReceipt`).
+     - `vo`: immutable value objects (`TokenAmount`, `TicketCombination`, `VrfProof`, `RoundId`).
+     - `statemachine`: lifecycle states, transition rules, and domain state exception (`RoundState`, `RoundStateTransitionValidator`, `DomainStateException`).
+     - `service`: pure domain services (`PayoutCalculator`, `RolloverPolicy`, `HashChainService`).
+2. **Ports (`systems.arthais.lottery.ports`)**
+   - **Inbound (`ports.in`)**: driving use-case contracts (`RoundManagementUseCase`, `BettingUseCase`, `AuditUseCase`).
+   - **Outbound (`ports.out`)**: core protocol contracts (`RandomnessPort`, `TokenVaultPort`, `PriceOraclePort`, `LedgerPort`) plus operational state/idempotency contracts (`RoundRepositoryPort`, `TicketRepositoryPort`, `IdempotencyPort`). Note: `LedgerPort` is strictly the append-only audit ledger.
+   - See [03 - Ports & Deterministic Mocks](./03-ports-and-mocks.md) for full method signatures, fault-injection hooks, account mapping, and canonical VRF/ledger rules.
+3. **Application Layer (`systems.arthais.lottery.application.service`)**
+   - Orchestrates workflows using an injected `java.time.Clock`, coordinates domain aggregates with outbound ports, and keeps vault balance changes, ledger appends, and operational state updates in one PostgreSQL transaction.
+   - Maps inbound use cases to aggregate transitions (e.g., `executeDraw` → `Round.applyVrfResult(VrfProof)`, `settleRound` → `Round.settlePayouts(...)`).
+   - Guarantees strict idempotency for ticket purchases and vault/ledger transfers.
+4. **Inbound & Outbound Adapters (`systems.arthais.lottery.adapters`)**
+   - **Simulated Mocks (`adapters.out.mock`)**: deterministic implementations (`DeterministicVrfMock`, `InMemoryTokenVaultMock`, `StaticPriceOracleMock`) enabling repeatable stress tests, edge-case injection (e.g., oracle delays, zero-winner rollovers), and instant settlement.
+   - **Persistence (`adapters.out.persistence`)**: PostgreSQL via Spring Data JPA/Hibernate, versioned SQL migrations, and `NUMERIC(28, 8)` monetary columns. A PostgreSQL token-vault adapter shares the ledger transaction; the in-memory vault remains available for unit tests and fault injection. See [04 - Persistence & Double-Entry Audit Ledger](./04-persistence-and-ledger.md).
+   - **Local Web UI (`adapters.in.web`)**: server-rendered dashboard and REST API (Spring Web MVC) accessible locally in a standard browser to inspect rounds, VRF results, and accounting balances.
+
+## 3. Core Subsystems & Data Flow
+
+### 3.1 Round Lifecycle State Machine
+
+Every lottery round progresses strictly through four immutable states (`OPEN -> LOCKED -> DRAWING -> SETTLED`):
+
+- **`OPEN`**: Accepts ticket purchases via `registerTicket(...)`; validates canonical ticket numbers and locks simulated bets in `TokenVaultPort`.
+- **`LOCKED`**: Entered via `closeBetting()` at round cutoff; freezes bets, records `vrfRequestCommitment`, and requests verifiable entropy from `RandomnessPort`.
+- **`DRAWING`**: Entered via `applyVrfResult(VrfProof)` once a matching proof arrives; freezes `vrfProof` and derives the immutable `winningCombination`.
+- **`SETTLED`**: Entered via `settlePayouts(...)`; computes tier payouts, protocol fee, and rollover reserve, disburses payouts via `TokenVaultPort`, appends balanced double-entry records via `LedgerPort`, and stamps `settledAt` from an injected `Clock`.
+
+See [02 - Domain Model & Protocol Invariants](./02-domain-and-invariants.md) for the complete state-transition table, mathematical formulas, and automated invariants.
+
+### 3.2 Double-Entry Audit Ledger
+
+Every movement of simulated funds (ticket purchase, protocol fee allocation, jackpot rollover, winner payout) generates balanced debit and credit entries linked by a SHA-256 hash chain. At any point, the system can run an invariant check verifying:
+
+$$
+R_0 + \sum_{r=1}^{N} B_r = \sum_{r=1}^{N} \text{PayoutsDisbursed}_r + \sum_{r=1}^{N} F_r + R_N
+$$
+
+## 3.3 Identity and Access Perspectives
+
+The system exposes two separate identity perspectives:
+
+- **Player perspective:** a mock-wallet account selector for local simulation, with access limited to round information, ticket purchase, owned tickets, prize claims, and public audit views.
+- **Operator perspective:** email/password and MFA-based staff authentication, with role-based access to administration, round operations, vault reconciliation, fault injection, and audit reports.
+
+A wallet session proves control of a wallet address but grants no administrative capabilities. An administrator session grants no wallet betting capability unless a separate wallet identity is explicitly connected and authorized.
+
+The access model uses server-side sessions, capability-based authorization, and CSRF protection. Mock-wallet selection identifies a seeded synthetic player account; it does not prove control of an external wallet and does not use a signature or nonce challenge. Staff authentication uses password hashing, with MFA required for privileged operations in production deployments. Authentication events are kept outside the immutable protocol ledger and recorded in separate operational audit logs.
+
+See [06 - Authentication and Authorization](./06-authentication-and-authorization.md) for the complete principal, role, session, endpoint, and security model.
+
+## 4. Package Structure (`src/main/java`)
+
+The repository follows the standard **Maven** layout for Java 21 / Spring Boot (`src/main/java`, `src/main/resources`, and `src/test/java`):
+
+![Package Structure Diagram](./package-structure.svg)
+
+[Open SVG in full size](./package-structure.svg)
+
+### Test Layout (`src/test/java/systems/arthais/lottery`)
+
+- `unit`: domain rules, value objects, and state-machine transition tests.
+- `invariants`: accounting consistency checks ($R_0 + \sum B_r = \sum \text{payouts} + \sum \text{fees} + R_N$).
+- `integration`: end-to-end flows using deterministic mocks and PostgreSQL.
+
+## 5. Runtime Constraints & Design Decisions
+
+- **Local Infrastructure**: Runs against a locally installed PostgreSQL service without Docker or external network access; Maven dependencies must be available in the local cache for offline builds.
+- **Deterministic Replayability**: Because `DeterministicVrfMock` accepts configurable seeds, any multi-round simulation can be replayed bit-for-bit to verify payout distribution and rollover behavior.
+- **Extensible Milestone Design**: New protocol mechanics—such as multi-token pools, dynamic fee curves, or Merkle-tree ticket verification—can be added incrementally without altering the core domain state machine. See [05 - Milestones Roadmap](./05-milestones-roadmap.md) for the phased implementation plan (M1–M9).

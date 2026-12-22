@@ -1,0 +1,57 @@
+# Maven build output
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+
+# Java compiled files and crash logs
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+
+# Local database files and logs
+*.db
+*.db-wal
+*.db-shm
+data/
+pgdata/
+*.log
+*.tmp
+coverage/
+.coverage
+coverage.xml
+
+# Environment files and local secrets (never commit real credentials)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+
+# Browser / Playwright test artifacts
+node_modules/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# IDE and editor directories
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+desktop.ini
