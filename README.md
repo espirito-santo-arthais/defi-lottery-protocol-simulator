@@ -1,14 +1,16 @@
 # DeFi Lottery Protocol Simulator
 
-A local, deterministic financial simulation of a decentralized lottery protocol. The MVP demonstrates hexagonal architecture, exact monetary arithmetic, lottery round state transitions, and double-entry accounting auditability.
+A local, deterministic financial simulation of a decentralized lottery protocol. The current command-line demonstrator exercises a small, runnable subset of the planned MVP: hexagonal boundaries, exact monetary arithmetic, a single lottery-round lifecycle, and double-entry accounting auditability.
 
 The project uses synthetic data and mock balances. It does not connect to public blockchain networks, custody real assets, accept real payments, or use real wallet keys.
 
 > The repository is proprietary. See [LICENSE](LICENSE).
+>
+> **Project stage:** The documents describe the intended MVP and its TO BE architecture. They are not a claim that every documented feature is already implemented. The current demonstrator's exact scope is listed in [07 - MVP Requirements and Decisions](docs/07-mvp-requirements-and-decisions.md#13-initial-runnable-demonstrator).
 
-## MVP scope
+## Target MVP scope (planned)
 
-The MVP covers the complete lifecycle of a lottery round:
+The planned MVP covers the complete lifecycle of a lottery round:
 
 1. Open a round and accept ticket purchases.
 2. Close betting.
@@ -23,9 +25,9 @@ The domain uses fixed-scale `BigDecimal` values with eight decimal places. It do
 
 The default ticket model is **6 distinct numbers selected from 1 through 60**. This is a product decision documented in [07 - MVP Requirements and Decisions](docs/07-mvp-requirements-and-decisions.md).
 
-## Architecture
+## Target architecture
 
-The project follows a hexagonal architecture (ports and adapters):
+The target system follows a hexagonal architecture (ports and adapters). The demonstrator applies these boundaries to its in-memory CLI flow; web and PostgreSQL adapters remain planned:
 
 - **Domain:** Pure domain model, state machine, payout calculations, and accounting rules.
 - **Ports:** Inbound use-case contracts and outbound persistence, vault, oracle, and randomness contracts.
@@ -34,9 +36,9 @@ The project follows a hexagonal architecture (ports and adapters):
 
 ![Hexagonal Architecture](docs/hexagonal-architecture.svg)
 
-## Identity and access
+## Target identity and access (planned)
 
-The application separates player identities from internal staff identities:
+The planned application separates player identities from internal staff identities:
 
 - **Player:** uses the mock wallet selector and performs ticket purchases and prize claims.
 - **Operator:** closes betting, executes draws, settles rounds, and manually opens the next round.
@@ -56,33 +58,30 @@ src/
   main/
     java/systems/arthais/lottery/
       adapters/
-        in/web/
+        in/cli/
         out/
           mock/
-          persistence/
       application/service/
-      domain/
-        model/
-        service/
-        statemachine/
-        vo/
+      domain/model/
+      domain/service/
+      domain/vo/
       ports/
         in/
         out/
-    resources/
-      db/migration/
   test/
     java/systems/arthais/lottery/
-      integration/
-      invariants/
-      unit/
+      adapters/
+      application/
+      domain/service/
+      domain/vo/
 docs/
-scripts/
 ```
 
-The repository currently contains the project structure, port contracts, and initial simulated adapters. Maven configuration and the remaining domain, application, persistence, and web implementations are developed incrementally according to the milestone plan.
+This is the current implemented structure. PostgreSQL migrations/adapters, the HTTP API, browser dashboards, and the broader test layers remain planned work in the milestone roadmap.
 
-## Core Components
+## Target domain and protocol design
+
+These sections describe the intended domain contract. The current demonstrator runs one round with a single six-match prize tier; it does not yet implement the full target MVP.
 
 ### Domain and State Machine
 
@@ -108,12 +107,13 @@ Prize calculation considers:
 - Protocol fee charged only on new ticket sales.
 - Prize tier weights.
 - Floor division for per-ticket payouts.
-- Rollover of unclaimed allocations and rounding dust.
+- Permanent reservation of unclaimed winner prizes.
+- Rollover of no-winner allocations and rounding dust.
 
 Fund conservation requires:
 
 ```text
-R0 + sum(B_r) = sum(payouts) + sum(fees) + R_N
+R0 + sum(B_r) = sum(claims) + outstanding prize reserves + sum(fees) + R_N
 ```
 
 ### Accounting Ledger
@@ -124,7 +124,7 @@ The ledger uses a SHA-256 hash chain with canonical payload serialization, a fix
 
 ## Perspectives
 
-### Player perspective
+### Player perspective (planned UI)
 
 Players use the public or customer-facing dashboard to:
 
@@ -137,7 +137,7 @@ Players use the public or customer-facing dashboard to:
 
 Betting requests require the selected mock account to match the player address and to have sufficient synthetic balance.
 
-### Operator perspective
+### Operator perspective (planned UI)
 
 Authenticated operators use an administration area with no direct access to the public betting interface unless explicitly assigned a player role. Operators can:
 
@@ -150,7 +150,7 @@ Authenticated operators use an administration area with no direct access to the 
 
 Sensitive operations require appropriate roles and, for production deployments, re-authentication and MFA.
 
-### Auditor perspective
+### Auditor perspective (planned UI)
 
 Auditors have read-only access to:
 
@@ -160,7 +160,7 @@ Auditors have read-only access to:
 - Protocol invariant reports.
 - Replay and deterministic seed information.
 
-## Authentication and Authorization
+## Target authentication and authorization (planned)
 
 The system uses two authentication flows:
 
@@ -184,34 +184,64 @@ See [06 - Authentication and Authorization](docs/06-authentication-and-authoriza
 - [06 - Authentication and Authorization](docs/06-authentication-and-authorization.md)
 - [07 - MVP Requirements and Decisions](docs/07-mvp-requirements-and-decisions.md)
 
-## Planned Requirements
+## Runtime requirements and planned infrastructure
 
 - Java 21
 - Maven
-- Local PostgreSQL
-- A browser for the local dashboard
-- Chrome for optional Playwright end-to-end tests
+- Local PostgreSQL for the planned persistent application
+- A browser for the planned dashboard
+- Chrome for optional future Playwright end-to-end tests
 
-The system is intended to run without Docker and without external CDN or network dependencies.
+The demonstrator runs without PostgreSQL or a browser. The target system is intended to run without Docker and without external CDN or runtime network dependencies.
 
-## Build and Tests
+## Run and verify the demonstrator
 
-The repository must include a Maven `pom.xml` before Maven commands can be used. Once the M1 milestone is complete:
+The project requires Java 21 and Maven. From the repository root, run the automated tests:
 
-```powershell
-mvn test
-mvn verify
+```shell
+mvn -o test
 ```
+
+Expected result: `BUILD SUCCESS` and 10 tests passing. The `-o` option tells Maven to work offline; required Maven artifacts must already be in the local cache.
+
+Then run the one-round, in-memory demonstration:
+
+```shell
+mvn -o spring-boot:run "-Dspring-boot.run.arguments=--lottery.demo.enabled=true"
+```
+
+The report should include values like these (Spring Boot startup messages may appear before it):
+
+```text
+Round state: SETTLED
+Winning numbers: 04,20,23,46,49,55
+Tickets: 2 | winners: 1
+Ticket sales: 20.00000000 SIM-USDC
+Demo protocol fee (10%): 2.00000000 SIM-USDC
+Reserved prizes: 18.00000000 SIM-USDC
+Rollover: 0.00000000 SIM-USDC
+Audit: PASS
+  Hash chain: PASS
+  Double-entry: PASS
+  Vault reconciliation: PASS
+  Round conservation: PASS
+```
+
+The balances should show `990 SIM-USDC` for player 1, `490 SIM-USDC` for player 2, `18 SIM-USDC` reserved for player 1, `2 SIM-USDC` in the protocol treasury, and zero rollover. The seed, round identifier, clock, and sample tickets are fixed, so the output is reproducible. The first sample ticket intentionally matches the generated numbers to exercise a winning settlement.
+
+The 10% fee and single six-match prize tier are demonstration fixtures, not final product decisions. The so-called VRF is a deterministic mock, not production-grade randomness or a real verifiable random function. This run uses synthetic in-memory accounts and does not require PostgreSQL, a browser, a wallet, network access, or real funds.
 
 Tests are organized under:
 
 ```text
-src/test/java/.../unit/
-src/test/java/.../invariants/
-src/test/java/.../integration/
+src/test/java/systems/arthais/lottery/adapters/
+src/test/java/systems/arthais/lottery/application/
+src/test/java/systems/arthais/lottery/domain/
 ```
 
-## PostgreSQL
+## PostgreSQL (planned; not in the demonstrator)
+
+The current `pom.xml` does not include PostgreSQL/JPA dependencies, and the repository does not yet contain a PostgreSQL adapter or migration. The following configuration describes the planned runtime only:
 
 Runtime database configuration should be supplied through environment variables:
 
@@ -223,11 +253,11 @@ LOTTERY_DATABASE_PASSWORD=<password>
 
 Never commit real credentials. Use environment variables or local files excluded by Git.
 
-The persistence specification, SQL migration, hash-chain rules, and transaction boundaries are documented in [04 - Persistence and Double-Entry Audit Ledger](docs/04-persistence-and-ledger.md).
+The persistence specification, planned SQL schema, hash-chain rules, and transaction boundaries are documented in [04 - Persistence and Double-Entry Audit Ledger](docs/04-persistence-and-ledger.md).
 
 ## Project Status
 
-The repository is developed incrementally. Milestones M1-M9 cover:
+The repository includes a runnable one-round demonstration and focused tests. PostgreSQL, the REST API, staff authentication, and browser UI remain planned work. The demonstration overlaps parts of milestones M1-M3, but does not by itself mean those milestones or their full acceptance criteria are complete. Milestones M1-M9 cover:
 
 | Milestone | Scope |
 |---|---|

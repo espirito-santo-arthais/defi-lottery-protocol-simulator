@@ -2,6 +2,8 @@
 
 ## 1. Delivery Strategy & Working Principles
 
+> **Status:** This is the planned roadmap, not a report of completed milestones. The current runnable demonstrator overlaps a subset of M1-M3, but milestone completion requires meeting each milestone's full deliverables and acceptance gate.
+
 This roadmap decomposes the **DeFi Lottery Protocol Simulator** into self-contained, test-verified engineering milestones sized for focused **3–4 hour implementation sessions**. Every milestone leaves the repository compiling cleanly, passes its verification gate offline via Maven, and builds strictly outward following the Hexagonal Architecture defined in [01 - Architecture Overview](./01-architecture-overview.md).
 
 ### Milestone Definition of Done (Applies to Every Milestone)
@@ -79,7 +81,7 @@ flowchart LR
 - `domain.model`: `Round`, `Ticket`, `PrizeTier`, `LedgerEntry` (`DEBIT`/`CREDIT` legs), `AuditReceipt` (`doubleEntryDeltas` map).
 - `domain.service`:
   - `PayoutCalculator` (strict fee on $B_r$ only, `FLOOR` tier shares, exact `splitDust`, per-ticket floor division).
-  - `RolloverPolicy` ($R_r$ = unclaimed shares + per-ticket dust + `splitDust`).
+  - `RolloverPolicy` ($R_r$ = no-winner shares + per-ticket dust + `splitDust`; unclaimed winner awards remain reserved).
   - `HashChainService` (`LEDGER_V1|...` canonical UTF-8 payload, delimiter injection guard for `|` and `:`, `"0".repeat(64)` genesis anchor, lowercase hex SHA-256).
 
 **Key Engineering Discussions / Trade-offs:**
@@ -147,8 +149,8 @@ flowchart LR
 - Deterministic monotonic sequence providers for `RoundId`, `TicketId`, and `entryId`.
 - `@Transactional` use cases that atomically update PostgreSQL vault balances, append ledger records, and save operational state.
 - Deterministic account-row lock ordering (`accountId` ascending) before locking the ledger head, with concurrency tests and explicit reconciliation of vault balance projections against ledger totals.
-- Complete double-entry flow covering `Genesis Seed`, `Rollover Carry-In`, `Ticket Purchase`, `Protocol Fee`, `Winner Payout`, and `Rollover Carry-Out`.
-- `AuditUseCase.verifyProtocolInvariants(fromRound, toRound)` checking Invariants 1–3 (windowed by $R_{r_{\text{start}}-1}$, checking `rounds.payouts_disbursed_total == SUM(tickets.payout_amount)` and per-transaction + global `doubleEntryDeltas`).
+- Complete double-entry flow covering `Genesis Seed`, `Rollover Carry-In`, `Ticket Purchase`, `Protocol Fee`, `Prize Reservation`, `Prize Claim`, and `Rollover Carry-Out`.
+- `AuditUseCase.verifyProtocolInvariants(fromRound, toRound)` checking Invariants 1–3, including outstanding prize reserves, claimed prizes, and per-transaction + global `doubleEntryDeltas`.
 
 **Key Engineering Discussions / Trade-offs:**
 - Ordering `TokenVaultPort` transfers inside `settleRound` (single batch snapshot vs per-winner idempotent legs).

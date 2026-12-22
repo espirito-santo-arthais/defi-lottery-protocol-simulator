@@ -15,6 +15,10 @@ To maintain 100% deterministic offline execution and prevent infrastructure leak
 
 > **Note on Operational Persistence:** `LedgerPort` is strictly the append-only accounting ledger (`LedgerEntry`). Operational state for `Round`, `Ticket`, and persisted `idempotencyKey` records is isolated behind `RoundRepositoryPort`, `TicketRepositoryPort`, and `IdempotencyPort`, implemented with PostgreSQL and Spring Data JPA. The ledger, vault balance projection, and operational changes participate in the same database transaction. See [04 - Persistence & Double-Entry Audit Ledger](./04-persistence-and-ledger.md).
 
+The initial runnable demonstrator implements only a one-round subset of these target contracts with in-memory adapters. The broader multi-round persistence, idempotency, and production-facing contracts described below remain planned work.
+
+The method signatures and adapter guarantees in this document define the target contracts; they are not a declaration that all of those interfaces or adapters already exist in the demonstrator.
+
 ## 2. Inbound Ports (`systems.arthais.lottery.ports.in`)
 
 Inbound ports define the primary driving use cases orchestrated by the Application Layer (`systems.arthais.lottery.application.service`) and invoked by the local Web UI/REST controller (`adapters.in.web`) or automated simulation runners.
@@ -82,7 +86,7 @@ To keep `02-domain-and-invariants.md` and `RandomnessPort` implementations stric
 
 ### 3.2 `TokenVaultPort`
 
-Abstracts synthetic token balances, player accounts, protocol fee treasury, and per-round escrow pools. Production wiring uses a PostgreSQL-backed adapter; the in-memory implementation is for unit tests and fault-injection scenarios.
+Abstracts synthetic token balances, player accounts, protocol fee treasury, and per-round escrow pools. The target runtime will use a PostgreSQL-backed adapter; the in-memory implementation currently powers the CLI demonstrator and is also suitable for unit tests and fault-injection scenarios.
 
 ```java
 public interface TokenVaultPort {
@@ -98,6 +102,7 @@ public interface TokenVaultPort {
 - `VAULT_ROUND_POOL:{roundId}`: Per-round escrow holding active ticket sales $B_r$ and carried-in rollover $R_{r-1}$ prior to settlement (isolates concurrent rounds if ever enabled).
 - `VAULT_PROTOCOL_TREASURY`: Accumulates protocol fees $F_r$.
 - `VAULT_ROLLOVER_RESERVE`: Holds $R_r$ between settlement of round $r$ and opening of round $r+1$.
+- `VAULT_PLAYER_PRIZES:{playerAddress}`: Holds winner allocations until the player claims them; these amounts never expire or roll over.
 - `0xSIM_PLAYER_*`: Synthetic player wallet accounts.
 
 #### Double-Entry Flow Mapping (Vault ↔ Ledger)
@@ -110,8 +115,9 @@ Every `TokenVaultPort.transfer` corresponds to a balanced `LedgerPort.appendTran
 | Rollover carry-in ($r > 1$) | `VAULT_ROLLOVER_RESERVE` | `VAULT_ROUND_POOL:{r}` | $R_{r-1}$ |
 | Ticket purchase (`placeBet`) | `0xSIM_PLAYER_*` | `VAULT_ROUND_POOL:{r}` | `ticketPrice` |
 | Protocol fee allocation | `VAULT_ROUND_POOL:{r}` | `VAULT_PROTOCOL_TREASURY` | $F_r$ |
-| Winner payout (per winning ticket) | `VAULT_ROUND_POOL:{r}` | `0xSIM_PLAYER_*` | `payoutPerTicket_i` |
-| Rollover carry-out (unclaimed + dust) | `VAULT_ROUND_POOL:{r}` | `VAULT_ROLLOVER_RESERVE` | $R_r$ |
+| Prize reservation (per winning ticket) | `VAULT_ROUND_POOL:{r}` | `VAULT_PLAYER_PRIZES:{playerAddress}` | `payoutPerTicket_i` |
+| Prize claim | `VAULT_PLAYER_PRIZES:{playerAddress}` | `0xSIM_PLAYER_*` | Claimed amount |
+| Rollover carry-out (no-winner allocations + dust) | `VAULT_ROUND_POOL:{r}` | `VAULT_ROLLOVER_RESERVE` | $R_r$ |
 
 #### Contract Guarantees
 
@@ -137,7 +143,7 @@ public interface PriceOraclePort {
 
 ### 3.4 `LedgerPort`
 
-Provides append-only storage and retrieval for immutable double-entry accounting records (`LedgerEntry`), implemented in PostgreSQL.
+Defines append-only storage and retrieval for immutable double-entry accounting records (`LedgerEntry`); its PostgreSQL adapter is planned.
 
 ```java
 public interface LedgerPort {
@@ -162,13 +168,13 @@ public interface LedgerPort {
 
 ### 3.5 Atomicity Between `TokenVaultPort` and `LedgerPort`
 
-In the PostgreSQL runtime, the vault balance projection, ledger append, idempotency record, and operational state changes use the same transaction manager and database transaction. A failure rolls back all database changes together. `InMemoryTokenVaultMock` is retained for isolated unit tests and fault injection; its snapshot/restore behavior is not used as the production atomicity mechanism.
+In the planned PostgreSQL runtime, the vault balance projection, ledger append, idempotency record, and operational state changes use the same transaction manager and database transaction. A failure rolls back all database changes together. `InMemoryTokenVaultMock` is used by the current CLI demonstrator and isolated unit tests; its behavior is not the planned production atomicity mechanism.
 
 The PostgreSQL adapter locks affected account rows in ascending `(accountId, tokenSymbol)` order before applying transfers, then serializes ledger-head updates using the persisted chain-state row. Every code path follows this lock order to reduce deadlock risk. Database-level uniqueness constraints remain the final guard against duplicate idempotency keys and transaction IDs.
 
 ## 4. Deterministic Outbound Mocks (`systems.arthais.lottery.adapters.out.mock`)
 
-All mocks are stateful in-memory adapters configurable via constructors/test builders. The application runtime selects PostgreSQL adapters; tests may select mocks explicitly.
+The target design's mocks are stateful in-memory adapters configurable via constructors/test builders. The current CLI runtime selects in-memory mocks; the planned persistent application runtime will select PostgreSQL adapters.
 
 ### 4.1 `DeterministicVrfMock` (implements `RandomnessPort`)
 
@@ -240,7 +246,7 @@ sequenceDiagram
     participant Domain as Round / Services
     participant VRF as RandomnessPort (Mock)
     participant Vault as TokenVaultPort (Mock)
-    participant Ledger as LedgerPort (PostgreSQL)
+    participant Ledger as LedgerPort (PostgreSQL adapter, planned)
 
     Caller->>App: openRound(roundId, ticketPrice, rolloverIn)
     App->>Domain: new Round(OPEN)

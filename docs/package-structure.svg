@@ -1,1 +1,78 @@
-<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 772.2 402" width="772.2" height="402" id="m27083a__root" data-diagram-type="ascii"><style>.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .m-note .m-label{fill:var(--m-note-text)}.mercat .t-label{font-size:13px;font-weight:500}#m27083a__root{--m-bg:#ffffff;--m-text:#1f1f1f;--m-line:#80868b;--m-note-text:#1f1f1f}#m27083a__root.dark{--m-bg:#1f1f1f;--m-text:#e3e3e3;--m-line:#ababab;--m-note-text:#e3e3e3}#m27083a__root .bus-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#m27083a__root .annotation-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}#m27083a__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style><rect x="0" y="0" width="100%" height="100%" rx="8" fill="var(--m-bg)"/><g class="mercat mercat-ascii"><g class="m-edge" id="m27083a__edge__pt__a1__0" data-role="connector"><line x1="19.25" y1="47" x2="36.25" y2="47" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a2__0" data-role="connector"><line x1="53.25" y1="69" x2="70.25" y2="69" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a4__0" data-role="connector"><line x1="53.25" y1="91" x2="70.25" y2="91" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a6__0" data-role="connector"><line x1="53.25" y1="113" x2="70.25" y2="113" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a8__0" data-role="connector"><line x1="53.25" y1="135" x2="70.25" y2="135" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a10__0" data-role="connector"><line x1="19.25" y1="157" x2="36.25" y2="157" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a11__0" data-role="connector"><line x1="53.25" y1="179" x2="70.25" y2="179" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a13__0" data-role="connector"><line x1="53.25" y1="201" x2="70.25" y2="201" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a15__0" data-role="connector"><line x1="19.25" y1="223" x2="36.25" y2="223" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a16__0" data-role="connector"><line x1="53.25" y1="245" x2="70.25" y2="245" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a18__0" data-role="connector"><line x1="19.25" y1="267" x2="36.25" y2="267" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a19__0" data-role="connector"><line x1="53.25" y1="289" x2="70.25" y2="289" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a20__0" data-role="connector"><line x1="87.25" y1="311" x2="104.25" y2="311" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a22__0" data-role="connector"><line x1="87.25" y1="333" x2="104.25" y2="333" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a23__0" data-role="connector"><line x1="53.25" y1="355" x2="70.25" y2="355" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__a24__0" data-role="connector"><line x1="87.25" y1="377" x2="104.25" y2="377" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__pt__0" data-role="connector"><line x1="19.25" y1="47" x2="19.25" y2="267" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__pt__1" data-role="connector"><line x1="53.25" y1="69" x2="53.25" y2="135" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__pt__2" data-role="connector"><line x1="53.25" y1="179" x2="53.25" y2="201" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__pt__3" data-role="connector"><line x1="53.25" y1="289" x2="53.25" y2="355" class="m-path bus-line"/></g><g class="m-edge" id="m27083a__edge__pt__pt__4" data-role="connector"><line x1="87.25" y1="311" x2="87.25" y2="333" class="m-path bus-line"/></g><g class="m-node m-note" id="m27083a__note__a0" data-role="annotation"><text x="15" y="25" class="m-label t-label annotation-text" text-anchor="start">systems.arthais.lottery</text></g><g class="m-node m-note" id="m27083a__note__a1" data-role="annotation"><text x="49" y="47" class="m-label t-label annotation-text" text-anchor="start">domain</text></g><g class="m-node m-note" id="m27083a__note__a2" data-role="annotation"><text x="83" y="69" class="m-label t-label annotation-text" text-anchor="start">model</text></g><g class="m-node m-note" id="m27083a__note__a3" data-role="annotation"><text x="219" y="69" class="m-label t-label annotation-text" text-anchor="start"># Round, Ticket, PrizeTier, LedgerEntry, AuditReceipt</text></g><g class="m-node m-note" id="m27083a__note__a4" data-role="annotation"><text x="83" y="91" class="m-label t-label annotation-text" text-anchor="start">vo</text></g><g class="m-node m-note" id="m27083a__note__a5" data-role="annotation"><text x="219" y="91" class="m-label t-label annotation-text" text-anchor="start"># TokenAmount, TicketCombination, VrfProof, RoundId</text></g><g class="m-node m-note" id="m27083a__note__a6" data-role="annotation"><text x="83" y="113" class="m-label t-label annotation-text" text-anchor="start">statemachine</text></g><g class="m-node m-note" id="m27083a__note__a7" data-role="annotation"><text x="219" y="113" class="m-label t-label annotation-text" text-anchor="start"># RoundState, RoundStateTransitionValidator, DomainStateException</text></g><g class="m-node m-note" id="m27083a__note__a8" data-role="annotation"><text x="83" y="135" class="m-label t-label annotation-text" text-anchor="start">service</text></g><g class="m-node m-note" id="m27083a__note__a9" data-role="annotation"><text x="219" y="135" class="m-label t-label annotation-text" text-anchor="start"># PayoutCalculator, RolloverPolicy, HashChainService</text></g><g class="m-node m-note" id="m27083a__note__a10" data-role="annotation"><text x="49" y="157" class="m-label t-label annotation-text" text-anchor="start">ports</text></g><g class="m-node m-note" id="m27083a__note__a11" data-role="annotation"><text x="83" y="179" class="m-label t-label annotation-text" text-anchor="start">out</text></g><g class="m-node m-note" id="m27083a__note__a12" data-role="annotation"><text x="219" y="179" class="m-label t-label annotation-text" text-anchor="start"># RandomnessPort, TokenVaultPort, PriceOraclePort, LedgerPort</text></g><g class="m-node m-note" id="m27083a__note__a13" data-role="annotation"><text x="83" y="201" class="m-label t-label annotation-text" text-anchor="start">in</text></g><g class="m-node m-note" id="m27083a__note__a14" data-role="annotation"><text x="219" y="201" class="m-label t-label annotation-text" text-anchor="start"># RoundManagementUseCase, BettingUseCase, AuditUseCase</text></g><g class="m-node m-note" id="m27083a__note__a15" data-role="annotation"><text x="49" y="223" class="m-label t-label annotation-text" text-anchor="start">application</text></g><g class="m-node m-note" id="m27083a__note__a16" data-role="annotation"><text x="83" y="245" class="m-label t-label annotation-text" text-anchor="start">service</text></g><g class="m-node m-note" id="m27083a__note__a17" data-role="annotation"><text x="219" y="245" class="m-label t-label annotation-text" text-anchor="start"># Application service implementations &amp; transaction boundaries</text></g><g class="m-node m-note" id="m27083a__note__a18" data-role="annotation"><text x="49" y="267" class="m-label t-label annotation-text" text-anchor="start">adapters</text></g><g class="m-node m-note" id="m27083a__note__a19" data-role="annotation"><text x="83" y="289" class="m-label t-label annotation-text" text-anchor="start">out</text></g><g class="m-node m-note" id="m27083a__note__a20" data-role="annotation"><text x="117" y="311" class="m-label t-label annotation-text" text-anchor="start">mock</text></g><g class="m-node m-note" id="m27083a__note__a21" data-role="annotation"><text x="219" y="311" class="m-label t-label annotation-text" text-anchor="start"># DeterministicVrfMock, InMemoryTokenVaultMock, StaticPriceOracleMock</text></g><g class="m-node m-note" id="m27083a__note__a22" data-role="annotation"><text x="117" y="333" class="m-label t-label annotation-text" text-anchor="start">persistence # PostgreSQL JPA entities, repos and migrations</text></g><g class="m-node m-note" id="m27083a__note__a23" data-role="annotation"><text x="83" y="355" class="m-label t-label annotation-text" text-anchor="start">in</text></g><g class="m-node m-note" id="m27083a__note__a24" data-role="annotation"><text x="117" y="377" class="m-label t-label annotation-text" text-anchor="start">web</text></g><g class="m-node m-note" id="m27083a__note__a25" data-role="annotation"><text x="219" y="377" class="m-label t-label annotation-text" text-anchor="start"># Local REST controllers and embedded web dashboard templates</text></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="790" viewBox="0 0 1000 790" style="max-width:100%;height:auto" role="img" aria-labelledby="title description">
+  <title id="title">Target Java package structure</title>
+  <desc id="description">Target package layout with current demonstrator packages distinguished from planned packages.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f7f9fc; }
+      .panel { fill: #fff; stroke: #52718d; stroke-width: 2; }
+      .current { fill: #e8f4f1; stroke: #3c8174; stroke-width: 1.5; }
+      .planned { fill: #fff8e8; stroke: #bb8b32; stroke-width: 1.5; }
+      .root { fill: #203246; }
+      .title { font: 700 22px Arial, Helvetica, sans-serif; fill: #203246; }
+      .panel-title { font: 700 17px Arial, Helvetica, sans-serif; fill: #203246; }
+      .package { font: 700 14px Consolas, "Courier New", monospace; fill: #26394d; }
+      .detail { font: 13px Arial, Helvetica, sans-serif; fill: #475b70; }
+      .root-text { font: 700 17px Consolas, "Courier New", monospace; fill: #fff; }
+      .legend { font: 13px Arial, Helvetica, sans-serif; fill: #475b70; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1000" height="790" rx="14"/>
+  <text class="title" x="500" y="34" text-anchor="middle">Target Java package structure</text>
+  <rect class="root" x="310" y="52" width="380" height="42" rx="10"/>
+  <text class="root-text" x="500" y="79" text-anchor="middle">systems.arthais.lottery</text>
+  <rect class="current" x="300" y="105" width="18" height="18" rx="4"/>
+  <text class="legend" x="326" y="119">Present in the current demonstrator</text>
+  <rect class="planned" x="620" y="105" width="18" height="18" rx="4"/>
+  <text class="legend" x="646" y="119">Planned target package</text>
+
+  <rect class="panel" x="35" y="142" width="455" height="280" rx="12"/>
+  <text class="panel-title" x="58" y="173">domain</text>
+  <rect class="current" x="55" y="190" width="415" height="44" rx="7"/>
+  <text class="package" x="70" y="208">domain.model</text>
+  <text class="detail" x="70" y="226">Round, Ticket, LedgerEntry, AuditReceipt</text>
+  <rect class="current" x="55" y="240" width="415" height="44" rx="7"/>
+  <text class="package" x="70" y="258">domain.vo</text>
+  <text class="detail" x="70" y="276">TokenAmount, TicketCombination, VrfProof, RoundId</text>
+  <rect class="current" x="55" y="290" width="415" height="44" rx="7"/>
+  <text class="package" x="70" y="308">domain.service</text>
+  <text class="detail" x="70" y="326">PayoutCalculator, HashChainService</text>
+  <rect class="planned" x="55" y="340" width="415" height="60" rx="7"/>
+  <text class="package" x="70" y="361">domain.statemachine</text>
+  <text class="detail" x="70" y="383">Dedicated transition validator (planned)</text>
+
+  <rect class="panel" x="510" y="142" width="455" height="280" rx="12"/>
+  <text class="panel-title" x="533" y="173">ports</text>
+  <rect class="current" x="530" y="190" width="415" height="65" rx="7"/>
+  <text class="package" x="545" y="211">ports.in</text>
+  <text class="detail" x="545" y="236">Round management, betting, audit use cases</text>
+  <rect class="current" x="530" y="263" width="415" height="65" rx="7"/>
+  <text class="package" x="545" y="284">ports.out</text>
+  <text class="detail" x="545" y="309">Randomness, vault, ledger contracts</text>
+  <rect class="planned" x="530" y="336" width="415" height="64" rx="7"/>
+  <text class="package" x="545" y="357">Additional outbound ports</text>
+  <text class="detail" x="545" y="381">Repositories, idempotency, price oracle (planned)</text>
+
+  <rect class="panel" x="35" y="442" width="455" height="300" rx="12"/>
+  <text class="panel-title" x="58" y="473">application</text>
+  <rect class="current" x="55" y="490" width="415" height="75" rx="7"/>
+  <text class="package" x="70" y="513">application.service</text>
+  <text class="detail" x="70" y="540">One-round simulation orchestration</text>
+  <rect class="planned" x="55" y="575" width="415" height="75" rx="7"/>
+  <text class="package" x="70" y="598">application services (target)</text>
+  <text class="detail" x="70" y="625">Use cases, claims, multi-round transactions</text>
+
+  <rect class="panel" x="510" y="442" width="455" height="300" rx="12"/>
+  <text class="panel-title" x="533" y="473">adapters</text>
+  <rect class="current" x="530" y="490" width="415" height="52" rx="7"/>
+  <text class="package" x="545" y="510">adapters.in.cli</text>
+  <text class="detail" x="545" y="530">Runnable terminal demonstrator</text>
+  <rect class="planned" x="530" y="550" width="415" height="52" rx="7"/>
+  <text class="package" x="545" y="570">adapters.in.web</text>
+  <text class="detail" x="545" y="590">REST API and browser UI</text>
+  <rect class="current" x="530" y="610" width="415" height="52" rx="7"/>
+  <text class="package" x="545" y="630">adapters.out.mock</text>
+  <text class="detail" x="545" y="650">Deterministic randomness, in-memory vault and ledger</text>
+  <rect class="planned" x="530" y="670" width="415" height="52" rx="7"/>
+  <text class="package" x="545" y="690">adapters.out.persistence</text>
+  <text class="detail" x="545" y="710">PostgreSQL / JPA adapters and migrations</text>
+</svg>

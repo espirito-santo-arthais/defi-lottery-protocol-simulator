@@ -2,6 +2,8 @@
 
 ## 1. Purpose and Scope
 
+> **Status — target architecture (TO BE):** This document describes the intended system, not the current implementation in full. The runnable CLI demonstrator is a narrower one-round subset; PostgreSQL, the web/API adapters, and several documented domain capabilities remain planned. See the [demonstrator scope](./07-mvp-requirements-and-decisions.md#13-initial-runnable-demonstrator).
+
 The DeFi Lottery Protocol Simulator is a deterministic local financial simulation engine built with **Java 21**, **Spring Boot**, and **PostgreSQL**. It models the core mechanics of a decentralized, non-custodial lottery protocol—including multi-tier prize pools, deterministic round state transitions, verifiable random function (VRF) result verification, and an immutable double-entry accounting ledger.
 
 To keep runs deterministic and independent of external networks, interactions with blockchain networks, randomness providers, and price feeds are abstracted behind strict domain interfaces (**Ports**) and fulfilled by controllable local simulations (**Mocks**). PostgreSQL is the runtime persistence layer; JPA/Hibernate manages relational state and ledger records.
@@ -49,16 +51,16 @@ Every lottery round progresses strictly through four immutable states (`OPEN -> 
 - **`OPEN`**: Accepts ticket purchases via `registerTicket(...)`; validates canonical ticket numbers and locks simulated bets in `TokenVaultPort`.
 - **`LOCKED`**: Entered via `closeBetting()` at round cutoff; freezes bets, records `vrfRequestCommitment`, and requests verifiable entropy from `RandomnessPort`.
 - **`DRAWING`**: Entered via `applyVrfResult(VrfProof)` once a matching proof arrives; freezes `vrfProof` and derives the immutable `winningCombination`.
-- **`SETTLED`**: Entered via `settlePayouts(...)`; computes tier payouts, protocol fee, and rollover reserve, disburses payouts via `TokenVaultPort`, appends balanced double-entry records via `LedgerPort`, and stamps `settledAt` from an injected `Clock`.
+- **`SETTLED`**: Entered via `settlePayouts(...)`; computes tier allocations, protocol fee, prize reserves, and rollover, appends balanced double-entry records via `LedgerPort`, and stamps `settledAt` from an injected `Clock`. Later claims move a player's reserved prize into their balance; unclaimed prizes do not roll over.
 
 See [02 - Domain Model & Protocol Invariants](./02-domain-and-invariants.md) for the complete state-transition table, mathematical formulas, and automated invariants.
 
 ### 3.2 Double-Entry Audit Ledger
 
-Every movement of simulated funds (ticket purchase, protocol fee allocation, jackpot rollover, winner payout) generates balanced debit and credit entries linked by a SHA-256 hash chain. At any point, the system can run an invariant check verifying:
+Every movement of simulated funds (ticket purchase, protocol fee allocation, prize reservation, prize claim, and jackpot rollover) generates balanced debit and credit entries linked by a SHA-256 hash chain. At any point, the system can run an invariant check verifying:
 
 $$
-R_0 + \sum_{r=1}^{N} B_r = \sum_{r=1}^{N} \text{PayoutsDisbursed}_r + \sum_{r=1}^{N} F_r + R_N
+R_0 + \sum_{r=1}^{N} B_r = \sum_{r=1}^{N} \text{PrizesClaimed}_r + \text{OutstandingPrizeReserve}_N + \sum_{r=1}^{N} F_r + R_N
 $$
 
 ## 3.3 Identity and Access Perspectives
@@ -68,7 +70,7 @@ The system exposes two separate identity perspectives:
 - **Player perspective:** a mock-wallet account selector for local simulation, with access limited to round information, ticket purchase, owned tickets, prize claims, and public audit views.
 - **Operator perspective:** email/password and MFA-based staff authentication, with role-based access to administration, round operations, vault reconciliation, fault injection, and audit reports.
 
-A wallet session proves control of a wallet address but grants no administrative capabilities. An administrator session grants no wallet betting capability unless a separate wallet identity is explicitly connected and authorized.
+A mock-wallet session selects a seeded synthetic player identity; it does not prove control of an external address. It grants no staff capabilities, and an administrator session grants no player betting capability unless a separate player identity is explicitly selected and authorized.
 
 The access model uses server-side sessions, capability-based authorization, and CSRF protection. Mock-wallet selection identifies a seeded synthetic player account; it does not prove control of an external wallet and does not use a signature or nonce challenge. Staff authentication uses password hashing, with MFA required for privileged operations in production deployments. Authentication events are kept outside the immutable protocol ledger and recorded in separate operational audit logs.
 

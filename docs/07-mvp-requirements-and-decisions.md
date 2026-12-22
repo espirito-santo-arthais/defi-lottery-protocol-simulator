@@ -192,3 +192,14 @@ The first documentation commit includes the complete `docs/` directory, includin
 - this MVP decision document.
 
 No application, persistence, API, or UI implementation is included in this first documentation stage.
+
+## 13. Initial Runnable Demonstrator
+
+The initial approval demonstrator is intentionally narrower than the complete MVP:
+
+- It runs one deterministic round from the command line with synthetic players and in-memory vault and ledger adapters.
+- It exercises ticket purchases, betting closure, deterministic draw verification, settlement, permanent prize reservation, rollover, and audit checks for the hash chain, double-entry balance, vault reconciliation, and round conservation.
+- The demonstrator fixture uses a 10% protocol fee and a single prize tier for an exact six-number match. These values demonstrate the workflow only; they do not establish the final fee rate or prize-tier weights.
+- It does not provide PostgreSQL persistence, a REST API, staff authentication, a browser dashboard, real wallet integration, or external network access.
+
+This demonstrator must not be presented as the completed MVP or as a production-ready financial system. Later milestones remain subject to the product decisions in this document.

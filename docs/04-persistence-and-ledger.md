@@ -2,6 +2,8 @@
 
 ## 1. Purpose and Separation of Concerns
 
+> **Status — persistence design (planned):** This document specifies the intended PostgreSQL/JPA implementation. The current demonstrator uses only in-memory adapters; its `pom.xml` has no PostgreSQL/JPA dependencies, and it has no migrations or persistent adapters yet.
+
 The persistence layer (`systems.arthais.lottery.adapters.out.persistence`) uses **PostgreSQL** with **Spring Data JPA/Hibernate** and versioned SQL schema migrations. This provides native fixed-precision monetary columns, transactional row locking, relational constraints, and database-enforced ledger immutability while keeping the accounting rules explicit and testable.
 
 Hibernate maps monetary values to PostgreSQL `NUMERIC(28, 8)` columns. Keep `spring.jpa.hibernate.ddl-auto=validate`: schema evolution belongs to migrations, not runtime auto-generation. Flyway is the primary migration runner. If it is unavailable in a restricted build environment, Spring SQL initialization can use a maintained `schema.sql` fallback; enable only one initialization path at a time and keep both schemas in parity.
@@ -54,6 +56,7 @@ The migration is the canonical schema definition. The optional `src/main/resourc
 ```mermaid
 erDiagram
     rounds ||--o{ tickets : "contains"
+    tickets ||--o| prize_reservations : "may reserve"
     rounds ||--o{ ledger_entries : "referenced by"
     ledger_transactions ||--o{ ledger_entries : "contains"
     ledger_transactions {
@@ -84,7 +87,8 @@ erDiagram
         NUMERIC(28,8) rollover_balance_in
         NUMERIC(28,8) protocol_fee_amount
         NUMERIC(28,8) net_distributable_pool
-        NUMERIC(28,8) payouts_disbursed_total
+        NUMERIC(28,8) prizes_reserved_total
+        NUMERIC(28,8) payouts_claimed_total
         NUMERIC(28,8) rollover_balance_out
         TEXT vrf_request_commitment
         TEXT vrf_seed
@@ -106,6 +110,16 @@ erDiagram
         INTEGER matched_count
         NUMERIC(28,8) payout_amount
         TIMESTAMPTZ registered_at
+    }
+    prize_reservations {
+        VARCHAR reservation_id PK
+        BIGINT ticket_id FK
+        BIGINT round_id FK
+        VARCHAR player_address
+        VARCHAR token_symbol
+        NUMERIC reserved_amount
+        NUMERIC claimed_amount
+        TIMESTAMPTZ created_at
     }
     idempotency_records {
         VARCHAR idempotency_key PK
@@ -185,7 +199,8 @@ CREATE TABLE rounds (
     rollover_balance_in     NUMERIC(28,8) NOT NULL,
     protocol_fee_amount     NUMERIC(28,8) NOT NULL,
     net_distributable_pool  NUMERIC(28,8) NOT NULL,
-    payouts_disbursed_total NUMERIC(28,8) NOT NULL DEFAULT 0,
+    prizes_reserved_total   NUMERIC(28,8) NOT NULL DEFAULT 0,
+    payouts_claimed_total   NUMERIC(28,8) NOT NULL DEFAULT 0,
     rollover_balance_out    NUMERIC(28,8) NOT NULL,
     vrf_request_commitment  TEXT,
     vrf_seed                TEXT,
@@ -210,8 +225,21 @@ CREATE TABLE tickets (
     registered_at    TIMESTAMPTZ NOT NULL
 );
 
+CREATE TABLE prize_reservations (
+    reservation_id  VARCHAR(128) PRIMARY KEY,
+    ticket_id       BIGINT NOT NULL UNIQUE REFERENCES tickets(ticket_id),
+    round_id        BIGINT NOT NULL REFERENCES rounds(round_id),
+    player_address  VARCHAR(128) NOT NULL,
+    token_symbol    VARCHAR(32) NOT NULL,
+    reserved_amount NUMERIC(28,8) NOT NULL CHECK (reserved_amount > 0),
+    claimed_amount  NUMERIC(28,8) NOT NULL DEFAULT 0 CHECK (claimed_amount >= 0),
+    created_at      TIMESTAMPTZ NOT NULL,
+    CHECK (claimed_amount <= reserved_amount)
+);
+
 CREATE INDEX idx_tickets_round_id     ON tickets (round_id);
 CREATE INDEX idx_tickets_round_player ON tickets (round_id, player_address);
+CREATE INDEX idx_prize_reservations_player ON prize_reservations (player_address);
 
 CREATE TABLE token_vault_accounts (
     account_id   VARCHAR(128)  NOT NULL,
@@ -325,10 +353,10 @@ When `AuditUseCase.verifyProtocolInvariants(fromRound, toRound)` executes over s
 2. **Per-Transaction & Global Double-Entry Zero-Sum Check (Invariant 2):**
    - Groups entries by `(transaction_id, token_symbol)` to ensure no two opposing errors mask each other across transactions.
    - Aggregates total `DEBIT - CREDIT` per `token_symbol` into `doubleEntryDeltas` (`Map<String, TokenAmount>`).
-3. **Fund Conservation Check (Invariant 1):** Queries settled rounds in $[r_{\text{start}}, r_{\text{end}}]$ (where $R_{r_{\text{start}}-1}$ is `fromRound.rolloverBalanceIn`, equal to $R_0$ when $r_{\text{start}} = 1$) and verifies both `rounds.payouts_disbursed_total == SUM(tickets.payout_amount)` and:
+3. **Fund Conservation Check (Invariant 1):** Queries settled rounds in $[r_{\text{start}}, r_{\text{end}}]$, reconciles ticket allocations with `prize_reservations`, and includes the opening and closing outstanding prize reserves:
 
 $$
-\text{conservationDelta} = \left(R_{r_{\text{start}}-1} + \sum_{r=r_{\text{start}}}^{r_{\text{end}}} B_r\right) - \left(\sum_{r=r_{\text{start}}}^{r_{\text{end}}} \text{PayoutsDisbursed}_r + \sum_{r=r_{\text{start}}}^{r_{\text{end}}} F_r + R_{r_{\text{end}}}\right) = 0.00000000
+\text{conservationDelta} = \left(R_{r_{\text{start}}-1} + \text{OutstandingPrizeReserve}_{r_{\text{start}}-1} + \sum_{r=r_{\text{start}}}^{r_{\text{end}}} B_r\right) - \left(\sum_{r=r_{\text{start}}}^{r_{\text{end}}} \text{PrizesClaimed}_r + \text{OutstandingPrizeReserve}_{r_{\text{end}}} + \sum_{r=r_{\text{start}}}^{r_{\text{end}}} F_r + R_{r_{\text{end}}}\right) = 0.00000000
 $$
 
 4. **Receipt Issuance:** Returns an immutable `AuditReceipt` containing `checkedAt` (from injected `Clock`), `roundRange`, `ledgerHeadHash`, `conservationDelta`, `doubleEntryDeltas`, `hashChainValid`, and:

@@ -4,6 +4,8 @@
 
 The domain core (`systems.arthais.lottery.domain`) encapsulates all business rules, financial arithmetic, state transitions, and accounting-ledger integrity rules of the DeFi Lottery Protocol Simulator. It has **zero dependencies** on Spring, persistence libraries, or simulated adapters.
 
+> **Status — target domain contract (TO BE):** The rules below specify the intended MVP. The current CLI demonstrator implements only a subset, documented in [07 - Initial Runnable Demonstrator](./07-mvp-requirements-and-decisions.md#13-initial-runnable-demonstrator); in particular, its payout fixture has one six-match tier and it does not implement claims or multi-round rollover.
+
 All monetary values are represented as immutable `TokenAmount` value objects backed by `java.math.BigDecimal` with a fixed precision scale of **8 decimal places** (`SCALE = 8`):
 
 - **`RoundingMode.HALF_EVEN` (banker's rounding):** used for percentage-based fee and non-residual tier share calculations.
@@ -21,7 +23,7 @@ All monetary values are represented as immutable `TokenAmount` value objects bac
   - Enforces explicit percentage allocation (`HALF_EVEN`) and floor division (`FLOOR`) without silent precision loss.
   - Rejects negative results on subtraction (no implicit underflow).
 - **`TicketCombination`**: Immutable, **sorted ascending (canonical order)** set of `k` distinct integers chosen from $[1, N]$ (default: `6` distinct numbers from `1` to `60`). Canonical sorting guarantees `[1, 2, 3, 4, 5, 6]` and `[6, 5, 4, 3, 2, 1]` are treated as identical combinations.
-- **`VrfProof`**: Immutable record containing the deterministic `seed`, `roundSalt`, `requestCommitment`, derived 32-byte `outputBytes`, and SHA-256 `verificationHash` returned by `RandomnessPort`. Canonical formulas (shared with [03 - Ports & Deterministic Mocks](./03-ports-and-mocks.md)):
+- **`VrfProof`**: Immutable record containing `roundId`, deterministic `seed`, `roundSalt`, `requestCommitment`, derived 32-byte `outputBytes`, and SHA-256 `verificationHash` returned by `RandomnessPort`. Canonical formulas (shared with [03 - Ports & Deterministic Mocks](./03-ports-and-mocks.md)):
   - `requestCommitment = SHA-256(roundId + ":" + roundSalt)`
   - `outputBytes = SHA-256(seed + ":" + roundSalt + ":" + requestCommitment)`
   - `verificationHash = SHA-256("VRF_PROOF_V1:" + seed + ":" + roundSalt + ":" + requestCommitment + ":" + hex(outputBytes))`
@@ -37,8 +39,9 @@ All monetary values are represented as immutable `TokenAmount` value objects bac
     - `rolloverBalanceIn` (`TokenAmount`, $R_{r-1}$ — reserve carried in from round $r-1$)
     - `protocolFeeAmount` (`TokenAmount`, $F_r$ — protocol fee assessed strictly on $B_r$)
     - `netDistributablePool` (`TokenAmount`, $P_{\text{net}} = (B_r - F_r) + R_{r-1}$)
-    - `payoutsDisbursedTotal` (`TokenAmount`, sum of winning ticket payouts in round $r$)
-    - `rolloverBalanceOut` (`TokenAmount`, $R_r$ — total unclaimed shares + rounding dust carried to round $r+1$)
+    - `prizesReservedTotal` (`TokenAmount`, winner allocations reserved for later claims)
+    - `payoutsClaimedTotal` (`TokenAmount`, winner allocations transferred to player balances)
+    - `rolloverBalanceOut` (`TokenAmount`, $R_r$ — no-winner allocations + rounding dust carried to round $r+1$)
     - `vrfRequestCommitment` (SHA-256 commitment recorded when entering `LOCKED`, matched on VRF callback)
     - `vrfProof` (`VrfProof`, assigned once when entering `DRAWING`)
     - `winningCombination` (`TicketCombination`, derived once when entering `DRAWING` and immutable thereafter)
@@ -53,12 +56,12 @@ All monetary values are represented as immutable `TokenAmount` value objects bac
   - Single immutable debit **or** credit leg grouped by a shared `transactionId`: `entryId`, `transactionId`, `roundId`, `accountId`, `entryType` (`DEBIT` | `CREDIT`), `tokenSymbol`, `amount` (`TokenAmount`), `occurredAt` (`Instant`), `payload`, `payloadHash`, `previousHash`, `entryHash`.
   - Every `transactionId` MUST contain strictly positive legs whose `DEBIT` and `CREDIT` sums balance to `0.00000000` **per token symbol**.
 - **`AuditReceipt`**:
-  - Immutable verifiable summary (anchored by `ledgerHeadHash`) produced for a round or multi-round range containing `checkedAt`, `roundRange`, `ledgerHeadHash`, `conservationDelta`, `doubleEntryDeltas` (`Map<String, TokenAmount>` per token symbol), `hashChainValid`, and `passed`.
+  - Immutable verifiable summary (anchored by `ledgerHeadHash`) produced for a round or multi-round range containing `checkedAt`, `roundRange`, `ledgerHeadHash`, `conservationDelta`, `doubleEntryDeltas` (`Map<String, TokenAmount>` per token symbol), `hashChainValid`, `vaultBalancesReconciled`, and `passed`.
 
 ### 2.3 Domain Services (`systems.arthais.lottery.domain.service`)
 
 - **`PayoutCalculator`**: Implements fee calculation, exact residual-safe tier splitting, floor division per ticket, and dust accounting (Section 4).
-- **`RolloverPolicy`**: Computes `rolloverBalanceOut` ($R_r$) combining unclaimed tier allocations, per-ticket floor dust, and any residual split dust.
+- **`RolloverPolicy`**: Computes `rolloverBalanceOut` ($R_r$) from no-winner tier allocations, per-ticket floor dust, and any residual split dust. Unclaimed winner prizes remain reserved and do not roll over.
 - **`HashChainService`**: Computes canonical UTF-8 payload serialization and chained SHA-256 hashes for `LedgerEntry` verification (Invariant 3).
 
 ## 3. Round Finite State Machine (`systems.arthais.lottery.domain.statemachine`)
@@ -130,19 +133,20 @@ $$
 \text{dust}_i = S_i - (\text{payoutPerTicket}_i \times m_i) \quad (\ge 0)
 $$
 
-   - **If $m_i = 0$ (No Winner):** the entire allocation $S_i$ rolls over ($\text{payoutPerTicket}_i = 0$, unclaimed $= S_i$).
+   - **If $m_i = 0$ (No Winner):** the entire allocation $S_i$ rolls over ($\text{payoutPerTicket}_i = 0$).
+   - **If $m_i > 0$ (Winners exist):** per-ticket allocations are reserved for the winners when the round settles. A later claim transfers a player's reserved amount to their balance; unclaimed prizes do not expire and are not rolled into another round.
 
-4. **Total Disbursed Payouts and Rollover Out ($R_r$):**
+4. **Reserved Prizes and Rollover Out ($R_r$):**
 
 $$
-\text{PayoutsDisbursed}_r = \sum_{i:\,m_i > 0} (\text{payoutPerTicket}_i \times m_i)
+\text{PrizesReserved}_r = \sum_{i:\,m_i > 0} (\text{payoutPerTicket}_i \times m_i)
 $$
 
 $$
 R_r = \sum_{i:\,m_i = 0} S_i + \sum_{i:\,m_i > 0} \text{dust}_i + \text{splitDust}_r
 $$
 
-*(Note: Implementations may alternatively add $\text{splitDust}_r$ directly into the Jackpot tier share $S_{\text{jackpot}}$ before step 3; either policy preserves exact conservation as long as it is consistent across all rounds.)*
+Unclaimed reserved prizes remain liabilities in the vault and are not part of $R_r$. Implementations may alternatively add $\text{splitDust}_r$ directly into the Jackpot tier share $S_{\text{jackpot}}$ before step 3; either policy preserves exact conservation as long as it is consistent across all rounds.
 
 ## 5. System Invariants (Automated Verification)
 
@@ -150,10 +154,10 @@ Every commit and simulation milestone must pass automated invariant tests under 
 
 ### Invariant 1: Conservation of Funds (Zero Value Creation / Leakage)
 
-Across all rounds $1 \dots N$, the initial genesis reserve plus total synthetic tokens deposited by players must equal total payouts credited to winners, cumulative protocol fees collected, and the active rollover reserve held for round $N+1$:
+Across all rounds $1 \dots N$, the initial genesis reserve plus total synthetic tokens deposited by players must equal total prizes claimed, outstanding reserved prizes, cumulative protocol fees collected, and the active rollover reserve held for round $N+1$:
 
 $$
-R_0 + \sum_{r=1}^{N} B_r = \sum_{r=1}^{N} \text{PayoutsDisbursed}_r + \sum_{r=1}^{N} F_r + R_N
+R_0 + \sum_{r=1}^{N} B_r = \sum_{r=1}^{N} \text{PrizesClaimed}_r + \text{OutstandingPrizeReserve}_N + \sum_{r=1}^{N} F_r + R_N
 $$
 
 *(With default empty genesis, $R_0 = 0.00000000$.)*
