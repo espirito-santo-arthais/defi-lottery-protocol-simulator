@@ -4,7 +4,7 @@ A local, deterministic financial simulation of a decentralized lottery protocol.
 
 The project uses synthetic data and mock balances. It does not connect to public blockchain networks, custody real assets, accept real payments, or use real wallet keys.
 
-> The repository is proprietary. See [LICENSE](LICENSE).
+> Copyright and use permissions for project-authored material are described in [LICENSE](LICENSE). Third-party dependencies remain subject to their own license terms.
 >
 > **Project stage:** The documents describe the intended MVP and its TO BE architecture. They are not a claim that every documented feature is already implemented. The current demonstrator's exact scope is listed in [07 - MVP Requirements and Decisions](docs/07-mvp-requirements-and-decisions.md#13-initial-runnable-demonstrator).
 
@@ -280,6 +280,6 @@ See the [complete roadmap](docs/05-milestones-roadmap.md) for objectives, delive
 - [Ports interaction flow](docs/ports-interaction-flow.svg)
 - [Round state machine](docs/round-state-machine.svg)
 
-## License
+## License (MIT)
 
-This project is proprietary software. Review [LICENSE](LICENSE) before using, copying, modifying, or distributing the source code.
+Project-authored material is licensed under the MIT License in [LICENSE](LICENSE). Third-party dependencies remain subject to their respective license terms.

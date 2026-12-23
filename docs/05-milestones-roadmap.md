@@ -59,7 +59,7 @@ flowchart LR
   - `TicketCombination` (canonical ascending sorted distinct integers in $[1, N]$, zero-padded CSV formatting).
   - `VrfProof` (canonical fields and validation matching [03 - Ports & Deterministic Mocks](./03-ports-and-mocks.md#31-randomnessport)).
 - Spring Boot entry point kept minimal (`LotterySimulatorApplication`) and architecture boundary check (e.g., ArchUnit or lightweight import test) ensuring `domain` stays framework-free.
-- Initial `.gitignore`, proprietary `LICENSE`, and baseline `README.md`.
+- Initial `.gitignore`, MIT `LICENSE`, and baseline `README.md`.
 
 **Key Engineering Discussions / Trade-offs:**
 - Java `record` compactness vs explicit defensive copying (`List.copyOf` in `TicketCombination`).

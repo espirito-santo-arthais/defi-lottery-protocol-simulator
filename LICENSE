@@ -1,17 +1,21 @@
-PROPRIETARY SOFTWARE LICENSE
+MIT License
 
-Copyright (c) 2026 Raimundo do Espírito Santo. All rights reserved.
+Copyright (c) 2026 Raimundo do Espírito Santo
 
-This repository and its contents, including source code, documentation, and other materials, are proprietary and are owned by Raimundo do Espírito Santo to the extent he holds the applicable rights.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-No license or other permission is granted by this notice. Without prior written permission from the rights holder, you may not use, reproduce, modify, adapt, create derivative works from, distribute, sublicense, publicly display, or otherwise exploit this software or its documentation, whether for commercial or non-commercial purposes.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Access to, possession of, or the ability to view a copy of this repository does not grant any permission to use its contents. Any permission must be expressly set out in a separate written authorization from the rights holder. Nothing in this notice limits rights that cannot be restricted under applicable law.
-
-Third-party components, if any, are not covered by this notice and remain
-subject to their respective license terms and notices.
-
-Permission requests and licensing inquiries:
-Email: espirito.santo.arthais@gmail.com
-GitHub: https://github.com/espirito-santo-arthais
-LinkedIn: https://www.linkedin.com/in/espirito-santo-arthais/
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
