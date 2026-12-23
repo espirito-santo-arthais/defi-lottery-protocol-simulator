@@ -68,11 +68,11 @@
   <text class="detail" x="545" y="530">Runnable terminal demonstrator</text>
   <rect class="planned" x="530" y="550" width="415" height="52" rx="7"/>
   <text class="package" x="545" y="570">adapters.in.web</text>
-  <text class="detail" x="545" y="590">REST API and browser UI</text>
+  <text class="detail" x="545" y="590">Planned REST API / audit viewer</text>
   <rect class="current" x="530" y="610" width="415" height="52" rx="7"/>
   <text class="package" x="545" y="630">adapters.out.mock</text>
   <text class="detail" x="545" y="650">Deterministic randomness, in-memory vault and ledger</text>
   <rect class="planned" x="530" y="670" width="415" height="52" rx="7"/>
-  <text class="package" x="545" y="690">adapters.out.persistence</text>
-  <text class="detail" x="545" y="710">PostgreSQL / JPA adapters and migrations</text>
+  <text class="package" x="545" y="690">adapters.out.persistence.file</text>
+  <text class="detail" x="545" y="710">Java NIO append-only ledger store</text>
 </svg>

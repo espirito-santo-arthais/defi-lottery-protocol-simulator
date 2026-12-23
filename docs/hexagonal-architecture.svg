@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="750" viewBox="0 0 1000 750" style="max-width:100%;height:auto" role="img" aria-labelledby="title description">
   <title id="title">Target hexagonal architecture</title>
-  <desc id="description">Planned lottery architecture showing inbound adapters, application, domain, outbound ports, and demo or planned adapters.</desc>
+  <desc id="description">Planned lottery architecture showing inbound adapters, application, domain, outbound ports, and the current in-memory or planned Java file-ledger adapters.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
       <path d="M0,0 L10,4 L0,8 Z" fill="#526477"/>
@@ -25,12 +25,12 @@
 
   <rect class="card" x="250" y="52" width="500" height="84" rx="12"/>
   <text class="heading" x="500" y="82" text-anchor="middle">INBOUND ADAPTERS</text>
-  <text class="detail" x="500" y="108" text-anchor="middle">Current: CLI demo  |  Planned: local Web / REST</text>
+  <text class="detail" x="500" y="108" text-anchor="middle">Current: CLI demo  |  Planned extension: local audit viewer</text>
 
   <path class="line" d="M500 136 V166"/>
   <rect class="card" x="200" y="170" width="600" height="82" rx="12"/>
   <text class="heading" x="500" y="200" text-anchor="middle">APPLICATION LAYER</text>
-  <text class="detail" x="500" y="226" text-anchor="middle">Coordinates use cases and calls outbound ports</text>
+  <text class="detail" x="500" y="226" text-anchor="middle">Coordinates use cases and ordered ledger commits</text>
 
   <path class="line" d="M500 252 V278"/>
   <rect class="group" x="50" y="282" width="900" height="192" rx="14"/>
@@ -77,7 +77,7 @@
   <text class="small" x="690" y="687" text-anchor="middle">Planned</text>
 
   <rect class="planned" x="795" y="610" width="170" height="100" rx="10"/>
-  <text class="label" x="880" y="641" text-anchor="middle">Persistence</text>
-  <text class="small" x="880" y="665" text-anchor="middle">PostgreSQL / JPA</text>
+  <text class="label" x="880" y="641" text-anchor="middle">File ledger</text>
+  <text class="small" x="880" y="665" text-anchor="middle">Java NIO journal</text>
   <text class="small" x="880" y="687" text-anchor="middle">Planned</text>
 </svg>

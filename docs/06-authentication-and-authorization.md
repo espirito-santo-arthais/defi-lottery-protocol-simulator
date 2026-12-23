@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-> **Status — target requirements (planned):** These authentication and authorization rules describe the intended MVP. The current CLI demonstrator has no user login, wallet selector, HTTP session, or staff-management functionality.
+> **Status — planned extension:** These authentication and authorization rules are scheduled for session 15, after the file-ledger core. The current CLI demonstrator has no user login, wallet selector, HTTP session, or staff-management functionality.
 
 The platform has two distinct identity domains:
 

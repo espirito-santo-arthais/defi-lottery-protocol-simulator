@@ -27,18 +27,18 @@ The default ticket model is **6 distinct numbers selected from 1 through 60**. T
 
 ## Target architecture
 
-The target system follows a hexagonal architecture (ports and adapters). The demonstrator applies these boundaries to its in-memory CLI flow; web and PostgreSQL adapters remain planned:
+The target system follows a hexagonal architecture (ports and adapters). The demonstrator currently uses in-memory adapters. The planned core adds a Java file-backed append-only ledger; PostgreSQL persistence is not part of the 11-session core plan:
 
 - **Domain:** Pure domain model, state machine, payout calculations, and accounting rules.
 - **Ports:** Inbound use-case contracts and outbound persistence, vault, oracle, and randomness contracts.
-- **Application:** Use-case orchestration and transactional boundaries.
-- **Adapters:** Deterministic mocks, PostgreSQL/JPA persistence, and a local web interface.
+- **Application:** Use-case orchestration and deterministic transaction boundaries.
+- **Adapters:** Deterministic mocks and the planned Java NIO file-backed `LedgerPort`. PostgreSQL and browser adapters are scheduled as later extension sessions, outside the core plan.
 
 ![Hexagonal Architecture](docs/hexagonal-architecture.svg)
 
-## Target identity and access (planned)
+## Deferred user interface and identity concepts
 
-The planned application separates player identities from internal staff identities:
+These concepts are scheduled for the extension phase, not the 11-session storage-engine core. The application would separate player identities from internal staff identities:
 
 - **Player:** uses the mock wallet selector and performs ticket purchases and prize claims.
 - **Operator:** closes betting, executes draws, settles rounds, and manually opens the next round.
@@ -77,7 +77,7 @@ src/
 docs/
 ```
 
-This is the current implemented structure. PostgreSQL migrations/adapters, the HTTP API, browser dashboards, and the broader test layers remain planned work in the milestone roadmap.
+This is the current implemented structure. The file-backed ledger adapter, broader invariant/recovery tests, and operational CLI tools are planned core work. PostgreSQL, an HTTP API, and a browser dashboard are planned extensions, not dependencies of the core.
 
 ## Target domain and protocol design
 
@@ -188,11 +188,10 @@ See [06 - Authentication and Authorization](docs/06-authentication-and-authoriza
 
 - Java 21
 - Maven
-- Local PostgreSQL for the planned persistent application
-- A browser for the planned dashboard
-- Chrome for optional future Playwright end-to-end tests
+- A writable local filesystem for the planned file-backed ledger
+- A browser for the planned extension-phase dashboard (session 16)
 
-The demonstrator runs without PostgreSQL or a browser. The target system is intended to run without Docker and without external CDN or runtime network dependencies.
+Both the demonstrator and the planned core are intended to run offline without Docker, PostgreSQL, or external runtime network dependencies. Maven artifacts must be available in the local cache.
 
 ## Run and verify the demonstrator
 
@@ -239,39 +238,13 @@ src/test/java/systems/arthais/lottery/application/
 src/test/java/systems/arthais/lottery/domain/
 ```
 
-## PostgreSQL (planned; not in the demonstrator)
+## Planned durable ledger
 
-The current `pom.xml` does not include PostgreSQL/JPA dependencies, and the repository does not yet contain a PostgreSQL adapter or migration. The following configuration describes the planned runtime only:
-
-Runtime database configuration should be supplied through environment variables:
-
-```properties
-LOTTERY_DATABASE_URL=jdbc:postgresql://localhost:5432/lottery_sim
-LOTTERY_DATABASE_USERNAME=<username>
-LOTTERY_DATABASE_PASSWORD=<password>
-```
-
-Never commit real credentials. Use environment variables or local files excluded by Git.
-
-The persistence specification, planned SQL schema, hash-chain rules, and transaction boundaries are documented in [04 - Persistence and Double-Entry Audit Ledger](docs/04-persistence-and-ledger.md).
+The planned file-backed adapter will implement `LedgerPort` using Java file I/O, versioned canonical records, checksums, and the existing SHA-256 chain rules. On startup it will rebuild ledger-derived balances, recover an incomplete final write safely, and fail explicitly on corruption in committed history. The design and recovery contract are in [04 - File-Backed Persistence and Double-Entry Ledger](docs/04-persistence-and-ledger.md).
 
 ## Project Status
 
-The repository includes a runnable one-round demonstration and focused tests. PostgreSQL, the REST API, staff authentication, and browser UI remain planned work. The demonstration overlaps parts of milestones M1-M3, but does not by itself mean those milestones or their full acceptance criteria are complete. Milestones M1-M9 cover:
-
-| Milestone | Scope |
-|---|---|
-| M1 | Maven bootstrap and value objects |
-| M2 | Aggregate, state machine, and pure domain rules |
-| M3 | Ports and deterministic mocks |
-| M4 | PostgreSQL, JPA, migrations, and ledger |
-| M5 | Application services and atomicity |
-| M6 | Invariant fuzzing and replay |
-| M7 | REST API and RFC 7807 errors |
-| M8 | Local dashboard and end-to-end tests |
-| M9 | Optional extensions |
-
-See the [complete roadmap](docs/05-milestones-roadmap.md) for objectives, deliverables, and acceptance gates.
+The repository includes a runnable one-round demonstration and focused tests. Durable file storage, crash recovery, concurrent settlement, deterministic replay diagnostics, and storage-focused fault testing are planned; they are not yet implemented. REST, staff authentication, PostgreSQL, and a browser dashboard are scheduled for the roadmap's extension phase. See the [19-session roadmap](docs/05-milestones-roadmap.md) for scope and acceptance gates.
 
 ## Diagrams
 

@@ -173,7 +173,7 @@ $$
 ### Invariant 3: Hash-Chain Integrity (`HashChainService`)
 
 - **Genesis Anchor:** For the first entry $e_0$, `e_0.previousHash` MUST equal the fixed 64-character zero hex string `"0".repeat(64)`.
-- **Canonical Payload Serialization:** `e_k.payload` MUST be encoded in `UTF-8` as `LEDGER_V1|{entryId}|{transactionId}|{roundId}|{accountId}|{entryType}|{tokenSymbol}|{amountPlain8}|{occurredAtIsoUtc}` (no `|` permitted inside field values), with `BigDecimal.toPlainString()` scaled to `8` and ISO-8601 UTC `Instant.toString()`. See [04 - Persistence & Double-Entry Audit Ledger](./04-persistence-and-ledger.md) for the PostgreSQL schema, triggers, and validation flow.
+- **Canonical Payload Serialization:** `e_k.payload` MUST be encoded in `UTF-8` as `LEDGER_V1|{entryId}|{transactionId}|{roundId}|{accountId}|{entryType}|{tokenSymbol}|{amountPlain8}|{occurredAtIsoUtc}` (no `|` permitted inside field values), with `BigDecimal.toPlainString()` scaled to `8` and ISO-8601 UTC `Instant.toString()`. See [04 - File-Backed Persistence & Double-Entry Ledger](./04-persistence-and-ledger.md) for the planned record framing, recovery, and validation flow.
 - **Chain Verification:** For every `LedgerEntry` $e_k$ ($k \ge 0$), recomputing:
 
 $$

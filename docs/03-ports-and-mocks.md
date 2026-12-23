@@ -13,7 +13,7 @@ To maintain 100% deterministic offline execution and prevent infrastructure leak
    - Domain state/validation errors (e.g., `DomainStateException`, currency mismatch, canonical combination bounds) live in `domain`.
    - Port/adapter contract errors (`InvalidVrfProofException`, `InsufficientVaultBalanceException`, `OracleUnavailableException`, `IdempotencyConflictException`, `LedgerIntegrityException`) are pure unchecked exceptions with zero framework dependencies, thrown at the boundary where the violation occurs.
 
-> **Note on Operational Persistence:** `LedgerPort` is strictly the append-only accounting ledger (`LedgerEntry`). Operational state for `Round`, `Ticket`, and persisted `idempotencyKey` records is isolated behind `RoundRepositoryPort`, `TicketRepositoryPort`, and `IdempotencyPort`, implemented with PostgreSQL and Spring Data JPA. The ledger, vault balance projection, and operational changes participate in the same database transaction. See [04 - Persistence & Double-Entry Audit Ledger](./04-persistence-and-ledger.md).
+> **Note on Persistence:** `LedgerPort` is the append-only accounting ledger (`LedgerEntry`). The 11-session core implements its durable adapter as a Java file-backed store. The current CLI still uses in-memory adapters; PostgreSQL parity and durable operational repositories are planned for extension sessions 12–13. See [04 - File-Backed Persistence & Double-Entry Ledger](./04-persistence-and-ledger.md).
 
 The initial runnable demonstrator implements only a one-round subset of these target contracts with in-memory adapters. The broader multi-round persistence, idempotency, and production-facing contracts described below remain planned work.
 
@@ -86,7 +86,7 @@ To keep `02-domain-and-invariants.md` and `RandomnessPort` implementations stric
 
 ### 3.2 `TokenVaultPort`
 
-Abstracts synthetic token balances, player accounts, protocol fee treasury, and per-round escrow pools. The target runtime will use a PostgreSQL-backed adapter; the in-memory implementation currently powers the CLI demonstrator and is also suitable for unit tests and fault-injection scenarios.
+Abstracts synthetic token balances, player accounts, protocol fee treasury, and per-round escrow pools. The current CLI uses the in-memory implementation. The planned file-backed store will persist committed ledger movements and rebuild its balance projection from them; PostgreSQL is not required by the core plan.
 
 ```java
 public interface TokenVaultPort {
@@ -143,7 +143,7 @@ public interface PriceOraclePort {
 
 ### 3.4 `LedgerPort`
 
-Defines append-only storage and retrieval for immutable double-entry accounting records (`LedgerEntry`); its PostgreSQL adapter is planned.
+Defines append-only storage and retrieval for immutable double-entry accounting records (`LedgerEntry`); its Java file-backed adapter is planned.
 
 ```java
 public interface LedgerPort {
@@ -168,13 +168,13 @@ public interface LedgerPort {
 
 ### 3.5 Atomicity Between `TokenVaultPort` and `LedgerPort`
 
-In the planned PostgreSQL runtime, the vault balance projection, ledger append, idempotency record, and operational state changes use the same transaction manager and database transaction. A failure rolls back all database changes together. `InMemoryTokenVaultMock` is used by the current CLI demonstrator and isolated unit tests; its behavior is not the planned production atomicity mechanism.
+The planned file-backed store is the source of truth for committed ledger movements. It writes each balanced multi-leg transaction as one atomic journal frame; account balances are a derived projection rebuilt from committed records after restart. A failed or incomplete write must not be reported as committed. `InMemoryTokenVaultMock` powers the current CLI demonstrator and isolated unit tests.
 
-The PostgreSQL adapter locks affected account rows in ascending `(accountId, tokenSymbol)` order before applying transfers, then serializes ledger-head updates using the persisted chain-state row. Every code path follows this lock order to reduce deadlock risk. Database-level uniqueness constraints remain the final guard against duplicate idempotency keys and transaction IDs.
+The initial durable adapter uses a single-process serialized commit path and rejects duplicate transaction IDs. Concurrent settlement tests will verify that committed histories are linearizable. Cross-process writers and database-backed adapters are outside the 11-session core plan.
 
 ## 4. Deterministic Outbound Mocks (`systems.arthais.lottery.adapters.out.mock`)
 
-The target design's mocks are stateful in-memory adapters configurable via constructors/test builders. The current CLI runtime selects in-memory mocks; the planned persistent application runtime will select PostgreSQL adapters.
+The target design's mocks are stateful in-memory adapters configurable via constructors/test builders. The current CLI runtime selects in-memory mocks; the planned durable ledger adapter is file-backed.
 
 ### 4.1 `DeterministicVrfMock` (implements `RandomnessPort`)
 
@@ -246,7 +246,7 @@ sequenceDiagram
     participant Domain as Round / Services
     participant VRF as RandomnessPort (Mock)
     participant Vault as TokenVaultPort (Mock)
-    participant Ledger as LedgerPort (PostgreSQL adapter, planned)
+    participant Ledger as LedgerPort (Java file store, planned)
 
     Caller->>App: openRound(roundId, ticketPrice, rolloverIn)
     App->>Domain: new Round(OPEN)
@@ -291,4 +291,5 @@ All test classes reside under `src/test/java/systems/arthais/lottery/` following
 | `unit/adapters/InMemoryTokenVaultMockTest` | `InMemoryTokenVaultMock` | Rejects negative balances, duplicate account creation, and symbol mismatches; enforces strict `transactionId` idempotency and throws `IdempotencyConflictException` on mismatched replay; snapshot rollback restores prior balances. |
 | `unit/adapters/StaticPriceOracleMockTest` | `StaticPriceOracleMock` | Constant parity default, `asOf` step schedule determinism (`floorEntry`), sticky `OracleUnavailableException` and `clearFaults()` recovery. |
 | `invariants/ProtocolInvariantsTest` | `PayoutCalculator`, `RolloverPolicy`, `HashChainService`, `LedgerPort` | Verifies Invariants 1–5 across multi-round simulations including `R_0 > 0`, split dust, per-ticket floor dust, zero-winner rollovers, canonical payload replay, and state immutability. |
-| `integration/FullRoundSettlementIT` | All Inbound/Outbound Ports + PostgreSQL adapters | End-to-end `OPEN -> LOCKED -> DRAWING -> SETTLED` execution with transaction rollback, zero-winner rollover, multi-winner dust split, and final `AuditUseCase.verifyProtocolInvariants(...)` receipt. |
+| `integration/FileLedgerRecoveryIT` | File-backed `LedgerPort`, `HashChainService` | Restart reconstruction, incomplete final-frame recovery, mid-log corruption detection, idempotency, and invariant verification. |
+| `integration/FullRoundSettlementIT` | Inbound/Outbound Ports + file-backed ledger | End-to-end `OPEN -> LOCKED -> DRAWING -> SETTLED` execution with durable settlement, zero-winner rollover, multi-winner dust split, and final `AuditUseCase.verifyProtocolInvariants(...)` receipt. |

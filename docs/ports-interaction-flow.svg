@@ -56,5 +56,5 @@
   <text class="step-title" x="150" y="599">Audit</text>
   <text class="detail" x="150" y="628">Check hash chain, double-entry balance, vault reconciliation and round conservation.</text>
 
-  <text class="note" x="500" y="684" text-anchor="middle">The demo uses a fixed seed and synthetic accounts; it does not use PostgreSQL, a browser or real funds.</text>
+  <text class="note" x="500" y="684" text-anchor="middle">The demo uses a fixed seed and synthetic accounts; the planned file ledger runs offline without a database or real funds.</text>
 </svg>

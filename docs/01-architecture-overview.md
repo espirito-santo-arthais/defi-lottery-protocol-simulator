@@ -2,11 +2,11 @@
 
 ## 1. Purpose and Scope
 
-> **Status — target architecture (TO BE):** This document describes the intended system, not the current implementation in full. The runnable CLI demonstrator is a narrower one-round subset; PostgreSQL, the web/API adapters, and several documented domain capabilities remain planned. See the [demonstrator scope](./07-mvp-requirements-and-decisions.md#13-initial-runnable-demonstrator).
+> **Status — target architecture (planned):** This document describes the intended system, not the current implementation in full. The runnable CLI demonstrator is a narrower one-round subset using in-memory adapters. The 11-session core plan adds a Java file-backed ledger; PostgreSQL and web/API adapters are scheduled for extension sessions 12–19. See the [demonstrator scope](./07-mvp-requirements-and-decisions.md#13-initial-runnable-demonstrator).
 
-The DeFi Lottery Protocol Simulator is a deterministic local financial simulation engine built with **Java 21**, **Spring Boot**, and **PostgreSQL**. It models the core mechanics of a decentralized, non-custodial lottery protocol—including multi-tier prize pools, deterministic round state transitions, verifiable random function (VRF) result verification, and an immutable double-entry accounting ledger.
+The DeFi Lottery Protocol Simulator is a deterministic local financial simulation engine built with **Java 21**. It models a synthetic lottery protocol with deterministic round state transitions, simulated VRF verification, and an immutable double-entry accounting ledger. The planned durable ledger is a Java file-backed adapter; Spring Boot remains an outer application framework rather than the source of ledger correctness.
 
-To keep runs deterministic and independent of external networks, interactions with blockchain networks, randomness providers, and price feeds are abstracted behind strict domain interfaces (**Ports**) and fulfilled by controllable local simulations (**Mocks**). PostgreSQL is the runtime persistence layer; JPA/Hibernate manages relational state and ledger records.
+To keep runs deterministic and independent of external networks, randomness and price feeds are abstracted behind domain interfaces (**Ports**) and fulfilled by controllable local simulations (**Mocks**). The current demonstrator uses in-memory adapters. The planned file store implements the ledger port without requiring a database, network, or container.
 
 > **Disclaimer:** This software is an architectural reference and simulation engine. It operates exclusively with synthetic data and simulated token balances, with no connection to live blockchain networks or real financial assets.
 
@@ -34,13 +34,13 @@ The system enforces a strict **Hexagonal Architecture** to isolate core protocol
    - **Outbound (`ports.out`)**: core protocol contracts (`RandomnessPort`, `TokenVaultPort`, `PriceOraclePort`, `LedgerPort`) plus operational state/idempotency contracts (`RoundRepositoryPort`, `TicketRepositoryPort`, `IdempotencyPort`). Note: `LedgerPort` is strictly the append-only audit ledger.
    - See [03 - Ports & Deterministic Mocks](./03-ports-and-mocks.md) for full method signatures, fault-injection hooks, account mapping, and canonical VRF/ledger rules.
 3. **Application Layer (`systems.arthais.lottery.application.service`)**
-   - Orchestrates workflows using an injected `java.time.Clock`, coordinates domain aggregates with outbound ports, and keeps vault balance changes, ledger appends, and operational state updates in one PostgreSQL transaction.
+   - Orchestrates workflows using an injected `java.time.Clock` and coordinates domain aggregates with outbound ports. The planned file-backed ledger will provide atomic ledger transaction frames; it is not implemented in the current demonstrator.
    - Maps inbound use cases to aggregate transitions (e.g., `executeDraw` → `Round.applyVrfResult(VrfProof)`, `settleRound` → `Round.settlePayouts(...)`).
    - Guarantees strict idempotency for ticket purchases and vault/ledger transfers.
 4. **Inbound & Outbound Adapters (`systems.arthais.lottery.adapters`)**
    - **Simulated Mocks (`adapters.out.mock`)**: deterministic implementations (`DeterministicVrfMock`, `InMemoryTokenVaultMock`, `StaticPriceOracleMock`) enabling repeatable stress tests, edge-case injection (e.g., oracle delays, zero-winner rollovers), and instant settlement.
-   - **Persistence (`adapters.out.persistence`)**: PostgreSQL via Spring Data JPA/Hibernate, versioned SQL migrations, and `NUMERIC(28, 8)` monetary columns. A PostgreSQL token-vault adapter shares the ledger transaction; the in-memory vault remains available for unit tests and fault injection. See [04 - Persistence & Double-Entry Audit Ledger](./04-persistence-and-ledger.md).
-   - **Local Web UI (`adapters.in.web`)**: server-rendered dashboard and REST API (Spring Web MVC) accessible locally in a standard browser to inspect rounds, VRF results, and accounting balances.
+   - **Persistence (`adapters.out.persistence.file`)**: planned Java NIO append-only ledger store with canonical records, checksums, hash-chain verification, and deterministic recovery. The in-memory ledger remains the current demonstrator adapter. See [04 - File-Backed Persistence & Double-Entry Ledger](./04-persistence-and-ledger.md).
+   - **Extension UI (`adapters.in.web`)**: a local dashboard and REST API are planned for extension sessions 14–16; neither is required for the 11-session core.
 
 ## 3. Core Subsystems & Data Flow
 
@@ -88,10 +88,10 @@ The repository follows the standard **Maven** layout for Java 21 / Spring Boot (
 
 - `unit`: domain rules, value objects, and state-machine transition tests.
 - `invariants`: accounting consistency checks ($R_0 + \sum B_r = \sum \text{payouts} + \sum \text{fees} + R_N$).
-- `integration`: end-to-end flows using deterministic mocks and PostgreSQL.
+- `integration`: end-to-end flows using deterministic mocks and, when implemented, the file-backed ledger.
 
 ## 5. Runtime Constraints & Design Decisions
 
-- **Local Infrastructure**: Runs against a locally installed PostgreSQL service without Docker or external network access; Maven dependencies must be available in the local cache for offline builds.
+- **Local Infrastructure**: The core requires only Java 21, Maven, and a writable local filesystem. It must run without PostgreSQL, Docker, or external network access; Maven dependencies must be available in the local cache for offline builds.
 - **Deterministic Replayability**: Because `DeterministicVrfMock` accepts configurable seeds, any multi-round simulation can be replayed bit-for-bit to verify payout distribution and rollover behavior.
-- **Extensible Milestone Design**: New protocol mechanics—such as multi-token pools, dynamic fee curves, or Merkle-tree ticket verification—can be added incrementally without altering the core domain state machine. See [05 - Milestones Roadmap](./05-milestones-roadmap.md) for the phased implementation plan (M1–M9).
+- **Extensible Milestone Design**: The file store and application remain behind ports, allowing database and UI adapters in the extension phase without moving accounting correctness out of the Java core. See [05 - Milestones Roadmap](./05-milestones-roadmap.md) for the 19-session implementation plan.
